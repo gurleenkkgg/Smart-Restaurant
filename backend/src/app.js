@@ -22,6 +22,24 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
+app.get("/", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    name: "Smart Restaurant Management System API",
+    endpoints: {
+      health: "/api/health",
+      auth: "/api/auth",
+      users: "/api/users",
+      menu: "/api/menu",
+      orders: "/api/orders",
+      reservations: "/api/reservations",
+      events: "/api/events",
+      admin: "/api/admin/dashboard",
+      ai: "/api/ai/chat",
+    },
+  });
+});
+
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
