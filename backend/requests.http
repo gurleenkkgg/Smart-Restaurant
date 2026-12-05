@@ -1,0 +1,73 @@
+@baseUrl = http://localhost:5000
+
+### 1. Health Check
+GET {{baseUrl}}/api/health
+
+### 2. Get All Menu Items (Seeded from Assignment 1)
+GET {{baseUrl}}/api/menu
+
+### 3. Filter Menu Items (Vegetarian)
+GET {{baseUrl}}/api/menu?dietary=Vegetarian
+
+### 4. Login as Customer (sets session cookie + returns JWT)
+# @name customerLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@smartrestaurant.com",
+  "password": "Password123!"
+}
+
+### 5. View Current Session Profile
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{customerLogin.response.body.token}}
+
+### 6. View Customer Orders
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{customerLogin.response.body.token}}
+
+### 7. Create Table Reservation (Run twice to demonstrate 409 Double-Booking Validation!)
+POST {{baseUrl}}/api/reservations
+Content-Type: application/json
+Authorization: Bearer {{customerLogin.response.body.token}}
+
+{
+  "date": "2027-06-20",
+  "time": "18:00",
+  "guests": 4,
+  "tableNumber": 2,
+  "reservationType": "Window",
+  "specialRequests": "Near the window please"
+}
+
+### 8. AI Menu Assistant (Personalized Order History + Menu Queries)
+POST {{baseUrl}}/api/ai/chat
+Content-Type: application/json
+Authorization: Bearer {{customerLogin.response.body.token}}
+
+{
+  "message": "What did I order last time?"
+}
+
+### 9. AI Menu Assistant (Budget + Dietary Query)
+POST {{baseUrl}}/api/ai/chat
+Content-Type: application/json
+
+{
+  "message": "Show me vegetarian options under $17"
+}
+
+### 10. Login as Admin
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@smartrestaurant.com",
+  "password": "Password123!"
+}
+
+### 11. Admin Dashboard Analytics
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminLogin.response.body.token}}
