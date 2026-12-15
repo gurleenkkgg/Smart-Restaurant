@@ -1,10 +1,10 @@
-// AI Reference: Used Gemini to combine the search input and dietary tag checks inside the filteredItems .filter() callback.
 import { useContext, useState } from "react";
 import { RestaurantContext } from "../context/RestaurantContext";
 import MenuCard from "../components/MenuCard";
 
 export default function MenuPage() {
-  const { menuItems, addToCart } = useContext(RestaurantContext);
+  const { menuItems, menuLoading, menuError, fetchMenu, addToCart, t } =
+    useContext(RestaurantContext);
 
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -15,11 +15,13 @@ export default function MenuPage() {
 
   const filteredItems = menuItems.filter((item) => {
     const matchesCategory = category === "All" || item.category === category;
+    const q = search.toLowerCase();
     const matchesSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.ingredients.toLowerCase().includes(search.toLowerCase());
+      item.name.toLowerCase().includes(q) ||
+      (item.ingredients || "").toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q);
     const matchesDietary =
-      dietaryFilter === "All" || item.dietary.includes(dietaryFilter);
+      dietaryFilter === "All" || (item.dietary || []).includes(dietaryFilter);
     const matchesPrice = item.price <= maxPrice;
 
     return matchesCategory && matchesSearch && matchesDietary && matchesPrice;
@@ -27,13 +29,13 @@ export default function MenuPage() {
 
   return (
     <div className="page-container">
-      <h2>Our Menu</h2>
+      <h2>{t("menuTitle")}</h2>
 
       {/* Filters Section */}
       <div className="filters-bar">
         <input
           type="text"
-          placeholder="Search dishes or ingredients..."
+          placeholder={t("searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -42,7 +44,7 @@ export default function MenuPage() {
           value={dietaryFilter}
           onChange={(e) => setDietaryFilter(e.target.value)}
         >
-          <option value="All">All Diets</option>
+          <option value="All">{t("allDiets")}</option>
           <option value="Vegetarian">Vegetarian</option>
           <option value="Gluten-Free">Gluten-Free</option>
         </select>
@@ -73,7 +75,16 @@ export default function MenuPage() {
       </div>
 
       {/* Menu Grid */}
-      {filteredItems.length === 0 ? (
+      {menuLoading ? (
+        <p>Loading menu...</p>
+      ) : menuError ? (
+        <div className="error-text">
+          <p>{menuError}</p>
+          <button onClick={fetchMenu} className="btn-primary">
+            Retry
+          </button>
+        </div>
+      ) : filteredItems.length === 0 ? (
         <p>No menu items match your filters.</p>
       ) : (
         <div className="menu-grid">
