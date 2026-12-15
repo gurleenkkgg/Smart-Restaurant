@@ -1,12 +1,13 @@
-// AI Reference: Used Gemini for the .some() keyword matching check inside the getAiReply function.
-import { useState, useContext } from "react";
-import { aiDataset } from "../data/aiResponses";
+import { useContext, useState } from "react";
+import { apiRequest } from "../api/client";
 import { RestaurantContext } from "../context/RestaurantContext";
+import { aiDataset } from "../data/aiResponses";
 
 export default function AiChatWidget() {
-  const { orders } = useContext(RestaurantContext);
+  const { orders, t } = useContext(RestaurantContext);
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([
     {
       sender: "ai",
@@ -14,10 +15,8 @@ export default function AiChatWidget() {
     },
   ]);
 
-  const getAiReply = (userText) => {
+  const getLocalFallbackReply = (userText) => {
     const lower = userText.toLowerCase();
-
-    // Check live order history first if user asks about previous order
     if (
       (lower.includes("last time") || lower.includes("previous")) &&
       orders.length > 0
@@ -34,18 +33,30 @@ export default function AiChatWidget() {
 
     return match
       ? match.answer
-      : "I can help with today's specials, vegetarian or gluten-free meals, popular desserts, and order history. Try clicking one of the questions below!";
+      : "I can help with today's specials, vegetarian or gluten-free meals, popular desserts, and order history.";
   };
 
-  const handleSend = (questionText) => {
-    const textToSend = questionText || input;
-    if (!textToSend.trim()) return;
+  const handleSend = async (questionText) => {
+    const textToSend = (questionText || input).trim();
+    if (!textToSend || loading) return;
 
     const userMsg = { sender: "user", text: textToSend };
-    const aiMsg = { sender: "ai", text: getAiReply(textToSend) };
-
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     if (!questionText) setInput("");
+    setLoading(true);
+
+    try {
+      const res = await apiRequest("/api/ai/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: textToSend }),
+      });
+      setMessages((prev) => [...prev, { sender: "ai", text: res.reply }]);
+    } catch {
+      const fallback = getLocalFallbackReply(textToSend);
+      setMessages((prev) => [...prev, { sender: "ai", text: fallback }]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -53,7 +64,7 @@ export default function AiChatWidget() {
       {isOpen && (
         <div className="ai-chat-box">
           <div className="ai-header">
-            <span>AI Menu Assistant</span>
+            <span>{t("aiTitle")}</span>
             <button onClick={() => setIsOpen(false)}>X</button>
           </div>
 
@@ -63,6 +74,7 @@ export default function AiChatWidget() {
                 {msg.text}
               </div>
             ))}
+            {loading && <div className="chat-bubble ai">Thinking...</div>}
           </div>
 
           <div className="ai-quick-questions">
@@ -70,6 +82,7 @@ export default function AiChatWidget() {
               <button
                 key={item.question}
                 type="button"
+                disabled={loading}
                 onClick={() => handleSend(item.question)}
               >
                 {item.question}
@@ -90,13 +103,15 @@ export default function AiChatWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
-            <button type="submit">Send</button>
+            <button type="submit" disabled={loading}>
+              Send
+            </button>
           </form>
         </div>
       )}
 
       <button className="ai-toggle-btn" onClick={() => setIsOpen(!isOpen)}>
-        {isOpen ? "Close AI" : "AI Assistant"}
+        {isOpen ? t("aiToggleClose") : t("aiToggleOpen")}
       </button>
     </div>
   );
