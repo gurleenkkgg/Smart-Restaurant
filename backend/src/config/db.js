@@ -8,7 +8,9 @@ export async function connectDB(uri = process.env.MONGODB_URI) {
 
   mongoose.set("strictQuery", true);
 
-  const conn = await mongoose.connect(connectionUri);
+  const conn = await mongoose.connect(connectionUri, {
+    serverSelectionTimeoutMS: 3000,
+  });
   console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
   return conn;
 }
