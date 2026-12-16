@@ -10,18 +10,37 @@ import AiChatWidget from "./components/AiChatWidget";
 import "./App.css";
 
 function Navigation() {
-  const { cart, currentUser } = useContext(RestaurantContext);
+  const { cart, currentUser, language, changeLanguage, t } =
+    useContext(RestaurantContext);
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <nav className="navbar">
-      <h1>Smart Restaurant</h1>
+      <h1>{t("brand")}</h1>
       <div className="nav-links">
-        <Link to="/">Menu</Link>
-        <Link to="/reservations">Reservations & Events</Link>
-        <Link to="/cart">Cart ({totalItems})</Link>
-        <Link to="/profile">{currentUser ? currentUser.name : "Account"}</Link>
-        <Link to="/admin">Admin Dashboard</Link>
+        <Link to="/">{t("navMenu")}</Link>
+        <Link to="/reservations">{t("navReservations")}</Link>
+        <Link to="/cart">
+          {t("navCart")} ({totalItems})
+        </Link>
+        <Link to="/profile">{currentUser ? currentUser.name : t("navAccount")}</Link>
+        {currentUser?.role === "admin" && (
+          <Link to="/admin">{t("navAdmin")}</Link>
+        )}
+        <select
+          aria-label="Language"
+          value={language}
+          onChange={(e) => changeLanguage(e.target.value)}
+          style={{
+            padding: "0.25rem 0.5rem",
+            borderRadius: "4px",
+            cursor: "pointer",
+          }}
+        >
+          <option value="en">EN</option>
+          <option value="fr">FR</option>
+          <option value="es">ES</option>
+        </select>
       </div>
     </nav>
   );

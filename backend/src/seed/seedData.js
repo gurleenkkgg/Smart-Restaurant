@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { connectDB } from "../config/db.js";
@@ -98,11 +100,17 @@ const initialMenuItems = [
   },
 ];
 
-async function seedDatabase() {
-  await connectDB();
-
-  await MenuItem.deleteMany({});
-  const insertedMenu = await MenuItem.insertMany(initialMenuItems);
+/**
+ * Seed demo menu items, users, order, and feedback if the database is empty.
+ */
+export async function seedIfEmpty() {
+  const existingMenuCount = await MenuItem.countDocuments();
+  let insertedMenu = [];
+  if (existingMenuCount === 0) {
+    insertedMenu = await MenuItem.insertMany(initialMenuItems);
+  } else {
+    insertedMenu = await MenuItem.find();
+  }
 
   let admin = await User.findOne({ email: "admin@smartrestaurant.com" });
   if (!admin) {
@@ -129,9 +137,9 @@ async function seedDatabase() {
   }
 
   const existingOrders = await Order.countDocuments();
-  if (existingOrders === 0) {
-    const alfredo = insertedMenu.find((m) => m.name === "Chicken Alfredo");
-    const lavaCake = insertedMenu.find((m) => m.name === "Chocolate Lava Cake");
+  if (existingOrders === 0 && insertedMenu.length > 0) {
+    const alfredo = insertedMenu.find((m) => m.name === "Chicken Alfredo") || insertedMenu[0];
+    const lavaCake = insertedMenu.find((m) => m.name === "Chocolate Lava Cake") || insertedMenu[0];
     await Order.create({
       user: customer._id,
       items: [
@@ -156,12 +164,23 @@ async function seedDatabase() {
       },
     ]);
   }
+}
 
+async function seedDatabase() {
+  await connectDB();
+  await MenuItem.deleteMany({});
+  await seedIfEmpty();
   console.log("Database seeded successfully.");
   await mongoose.disconnect();
 }
 
-seedDatabase().catch((err) => {
-  console.error("Seed failed:", err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  seedDatabase().catch((err) => {
+    console.error("Seed failed:", err);
+    process.exit(1);
+  });
+}
